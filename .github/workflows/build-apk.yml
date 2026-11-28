@@ -1,0 +1,56 @@
+name: Build BlurFix APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+
+      - name: Build release APK
+        run: gradle assembleRelease
+
+      - name: Sign release APK
+        run: |
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          keytool -genkeypair -v \
+            -keystore blurfix-release.jks \
+            -alias blurfix \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass blurfix123 \
+            -keypass blurfix123 \
+            -dname "CN=BlurFix, OU=Module, O=BlurFix, L=NA, ST=NA, C=US"
+          "$BUILD_TOOLS/zipalign" -p -f 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks blurfix-release.jks \
+            --ks-pass pass:blurfix123 \
+            --key-pass pass:blurfix123 \
+            --ks-key-alias blurfix \
+            --out BlurFix-v1.0.0-signed.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlurFix-APK
+          path: BlurFix-v1.0.0-signed.apk
