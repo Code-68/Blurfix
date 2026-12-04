@@ -1,0 +1,11 @@
+cd C:\Users\HP\OneDrive\Desktop\Assignment\lsposed_widget_blur
+
+# 1. Initialize git
+git init
+git add .
+git commit -m "Widget Blur Control LSPosed module"
+
+# 2. Create repo on GitHub (web UI), then:
+git remote add origin https://github.com/YOUR_USERNAME/widget-blur-control.git
+git branch -M main
+git push -u origin main
